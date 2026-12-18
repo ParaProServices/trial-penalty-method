@@ -191,9 +191,9 @@ stratum the method compares the plea and trial arms:
 either arm. Where they have none, they appear in that stratum's group sizes with zero counts
 (section 10) and have no cell.
 
-There is no statewide figure and no figure that pools strata. A demographic gap computed without
-strata would mix together differences in charge, criminal history, county and how cases were
-resolved, so the method does not compute one at all.
+There is no figure that pools strata. A demographic gap computed without strata would mix together
+differences in charge, criminal history, county and how cases were resolved, so the method does not
+compute one at all.
 
 **Why county stays in the stratum.** Each comparison is made within one county's local practice:
 plea and trial cases are compared only against others from the same county on the same statute.
