@@ -20,8 +20,9 @@ merged.
 2. The forbidden-token test passes over code, schema and documents.
 3. Race and sex categories are used as published, with the explicit `unknown` and
    `demographic_unknown` groups, and group sizes beside every cell.
-4. Every comparison stays inside one county, statute and statute version. No pooled demographic
-   gap, and `unknown` and `demographic_unknown` are never a side of a group contrast.
+4. Every v0.1 comparison stays inside one county, statute and statute version. A change that adds a
+   summary across strata updates `METHOD.md` and the tests in the same pull request. No pooled
+   demographic gap, and `unknown` and `demographic_unknown` are never a side of a group contrast.
 5. The floor stays at 250 per arm per cell (and per arm on both sides of a group contrast) or
    higher, and a cell or contrast below it carries no estimate.
 6. Nothing is ranked or sorted by an estimate, and no judge, prosecutor or attorney field is added.
