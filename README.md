@@ -25,8 +25,7 @@ A number this consequential should be checkable. Publishing the method, the reco
 code before any findings means anyone can see exactly how each figure will be produced, rerun it,
 and challenge it. The rules are fixed in advance:
 
-- Every comparison is made within one county, statute and statute version. There is no statewide
-  headline gap.
+- In v0.1, every comparison is made within one county, statute and statute version.
 - The unit is one case per statute: all sentence lines of a case on the same statute (and statute
   version) count once.
 - Every arm of a comparison needs at least **250 case-statute units**. Below that it is reported
