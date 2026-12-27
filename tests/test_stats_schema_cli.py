@@ -340,6 +340,8 @@ def test_report_schema_checks_every_arm_count_object() -> None:
         lambda o: o.pop("n_units"),
         lambda o: o.update(n_lines=-1),
         lambda o: o.update(n_life_death=1.5),
+        lambda o: o.update(n_life_death=0),  # an outcome count of an arm below 250
+        lambda o: o.update(n_finite_term=2),
         lambda o: o.update(n_finite_term="3"),
         lambda o: o.update(extra=0),
     ]
