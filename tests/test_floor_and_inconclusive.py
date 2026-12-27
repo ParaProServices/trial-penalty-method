@@ -54,6 +54,43 @@ def test_250_in_both_arms_is_ok(outcome: str) -> None:
     assert cell["estimate"] is not None
 
 
+def _all_arm_counts(rep: dict) -> list[dict]:
+    return [arm for c in rep["cells"] for arm in c["arms"].values()] + [
+        arm
+        for c in rep["group_contrasts"]
+        for side in c["sides"].values()
+        for arm in side.values()
+    ]
+
+
+def test_an_arm_below_the_floor_shows_its_size_and_no_outcome_count() -> None:
+    t = Tables()
+    for race, n_trial in (("Synthetic Group A", 250), ("Synthetic Group B", 249)):
+        t.add_cases(300, method="plea", race=race, life_every=50)
+        t.add_cases(n_trial, method="trial", race=race, life_every=10)
+    rep = build_report(**t.as_kwargs())
+    assert rep["group_contrasts"]
+    seen = set()
+    for arm in _all_arm_counts(rep):
+        seen.add(arm["n_units"])
+        outcome_counts = (arm["n_life_death"], arm["n_finite_term"])
+        assert arm["n_lines"] is not None
+        if arm["n_units"] < 250:
+            assert outcome_counts == (None, None)
+        else:
+            assert None not in outcome_counts
+            assert sum(outcome_counts) == arm["n_units"]
+    assert {249, 250} <= seen
+
+
+def test_a_raised_floor_also_covers_the_outcome_counts() -> None:
+    t = Tables()
+    t.add_cases(300, method="plea")
+    t.add_cases(300, method="trial")
+    rep = build_report(**t.as_kwargs(), floor=301)
+    assert {arm["n_life_death"] for arm in _all_arm_counts(rep)} == {None}
+
+
 def test_finite_floor_counts_finite_terms_not_cases() -> None:
     t = Tables()
     t.add_cases(300, method="plea")

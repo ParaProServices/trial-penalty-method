@@ -109,7 +109,7 @@ Top level:
 | `dimension`                                | `all`, `race` or `sex`                                                                                                   |
 | `group`                                    | `all` under `all`; otherwise a published category, `unknown` or `demographic_unknown`                                    |
 | `label`                                    | `plea-vs-trial outcome association` (dimension `all`) or `demographic-disparity association`                             |
-| `arms.plea`, `arms.trial`                  | `n_units`, `n_lines` (lines collapsed into the units), `n_life_death`, `n_finite_term` (both in units) for this group in this stratum |
+| `arms.plea`, `arms.trial`                  | `n_units`, `n_lines` (lines collapsed into the units), `n_life_death`, `n_finite_term` (both in units, null when `n_units` is below the floor) for this group in this stratum |
 | `group_sizes`                              | Plea and trial unit counts of every group in this stratum and dimension, `unknown` and `demographic_unknown` included    |
 | `county_statute_coverage`                  | For the cell's county: `sentence_lines_of_plea_or_trial_cases` and `sentence_lines_in_a_stratum`                         |
 | `min_sample_n_floor`                       | The floor applied                                                                                                        |
@@ -142,7 +142,7 @@ stratum and one dimension.
 | `group_a`, `group_b`                   | Two published categories, `group_a` sorting first as text. Never `unknown` or `demographic_unknown`        |
 | `label`                                | Always `demographic-disparity association`                                                                  |
 | `contrast`                             | The definition above, as text                                                                               |
-| `sides.group_a`, `sides.group_b`       | `plea` and `trial` counts for each side: `n_units`, `n_lines`, `n_life_death`, `n_finite_term`              |
+| `sides.group_a`, `sides.group_b`       | `plea` and `trial` counts for each side: `n_units`, `n_lines`, `n_life_death`, `n_finite_term` (the last two null below the floor) |
 | `group_sizes`                          | Plea and trial unit counts of every group in the stratum and dimension                                      |
 | `min_sample_n_floor`                   | The floor applied, to each of the four arms                                                                 |
 | `outcome`, `floor_applies_to`          | As for cells                                                                                                |

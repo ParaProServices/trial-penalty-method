@@ -246,7 +246,9 @@ there are and how many of them landed in a stratum (with a statute and a settled
 
 **The floor.** `MIN_SAMPLE_N_FLOOR = 250` per arm, per group, per cell. If either arm of a cell is
 below 250, the cell is `INCONCLUSIVE` and carries no estimate: no mean, no share, no interval, no
-test. Its counts are still reported. The floor counts case-statute units, never sentence lines:
+test. The number of units and lines in each arm is still reported. An arm with fewer than 250 units
+shows no count of life/death units and none of finite terms, because either one next to the size
+would give the share away. The floor counts case-statute units, never sentence lines:
 all units for `life_death_share`, and units with a finite term for `finite_sentence_years`. The code refuses a floor below 250; a caller may raise it. The
 floor also serves as the small-cell rule for anything shared outside the project (section 10).
 
@@ -306,7 +308,10 @@ The method describes associations within strata, with their uncertainty, and not
 
 Every cell and every contrast shows the size of every group in its stratum, including `unknown` and
 `demographic_unknown`, even when a size is zero. No estimate is produced from fewer than 250 units
-in any arm (section 7); such a cell or contrast is `INCONCLUSIVE`.
+in any arm (section 7); such a cell or contrast is `INCONCLUSIVE`. An arm below 250 units shows its
+size and no outcome count. This keeps small groups from being read as results. It is not a secrecy
+rule: the source records are public, and where only one group of a stratum is below the floor, its
+count can still be worked out from the counts of the others.
 
 ## 11. What v0.1 does not do
 

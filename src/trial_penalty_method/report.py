@@ -93,12 +93,17 @@ def _group_order(group: str) -> tuple[int, str]:
     return (0, group)
 
 
-def _arm_counts(units: Sequence[UnitRecord]) -> dict[str, int]:
+def _arm_counts(units: Sequence[UnitRecord], floor: int) -> dict[str, int | None]:
+    # Below the floor only the size is shown: either outcome count next to it
+    # would let a reader work out the share the cell withholds.
+    shown = len(units) >= floor
     return {
         "n_units": len(units),
         "n_lines": sum(u.n_lines for u in units),
-        "n_life_death": sum(1 for u in units if u.life_death),
-        "n_finite_term": sum(1 for u in units if u.finite_years is not None),
+        "n_life_death": sum(1 for u in units if u.life_death) if shown else None,
+        "n_finite_term": (
+            sum(1 for u in units if u.finite_years is not None) if shown else None
+        ),
     }
 
 
@@ -424,8 +429,8 @@ def build_report_from_units(
                             "group": group,
                             "label": BASE_LABEL if dim == "all" else APPROVED_LABEL,
                             "arms": {
-                                "plea": _arm_counts(plea),
-                                "trial": _arm_counts(trial),
+                                "plea": _arm_counts(plea, floor),
+                                "trial": _arm_counts(trial, floor),
                             },
                             "group_sizes": group_sizes,
                             "county_statute_coverage": cov,
@@ -455,8 +460,12 @@ def build_report_from_units(
                             "label": APPROVED_LABEL,
                             "contrast": CONTRAST_DEFINITION,
                             "sides": {
-                                "group_a": {arm: _arm_counts(a[arm]) for arm in ARMS},
-                                "group_b": {arm: _arm_counts(b[arm]) for arm in ARMS},
+                                "group_a": {
+                                    arm: _arm_counts(a[arm], floor) for arm in ARMS
+                                },
+                                "group_b": {
+                                    arm: _arm_counts(b[arm], floor) for arm in ARMS
+                                },
                             },
                             "group_sizes": group_sizes,
                             "min_sample_n_floor": floor,

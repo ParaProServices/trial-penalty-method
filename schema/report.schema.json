@@ -868,14 +868,37 @@
           "description": "Sentence lines collapsed into those units."
         },
         "n_life_death": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0,
-          "description": "Units with any line flagged life, death or life without parole."
+          "description": "Units with any line flagged life, death or life without parole. null when n_units is below the floor."
         },
         "n_finite_term": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0,
-          "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
+          "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line. null when n_units is below the floor."
+        }
+      },
+      "if": {
+        "properties": {
+          "n_units": {
+            "exclusiveMaximum": 250
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "n_life_death": {
+            "type": "null"
+          },
+          "n_finite_term": {
+            "type": "null"
+          }
         }
       }
     }
