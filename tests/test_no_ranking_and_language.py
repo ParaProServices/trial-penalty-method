@@ -9,6 +9,7 @@ import random
 import re
 from pathlib import Path
 
+import pytest
 from helpers import Tables
 from trial_penalty_method import (
     CAUSAL_USE_WARNING,
@@ -135,6 +136,30 @@ def test_check_catches_a_planted_token() -> None:
     assert find_forbidden_tokens("this shows Bias by the court") == ["bias"]
     assert find_forbidden_tokens("a Discriminatory pattern") == ["discriminatory"]
     assert find_forbidden_tokens("no such words here") == []
+
+
+@pytest.mark.parametrize(
+    "separator", ["  ", "\n", "\t", "\u00a0", "\u200b ", " \u00ad"]
+)
+def test_check_sees_a_planted_phrase_whatever_separates_its_words(
+    separator: str,
+) -> None:
+    for phrase in (t for t in FORBIDDEN_TOKENS if " " in t):
+        planted = phrase.replace(" ", separator)
+        assert phrase in find_forbidden_tokens(f"x {planted} y"), ascii(planted)
+
+
+def test_check_sees_a_planted_token_with_invisible_or_full_width_letters() -> None:
+    for token in (t for t in FORBIDDEN_TOKENS if " " not in t):
+        full_width = "".join(chr(ord(c) + 0xFEE0) for c in token)
+        assert token in find_forbidden_tokens("\u200b".join(token))
+        assert token in find_forbidden_tokens(full_width)
+
+
+def test_an_accent_mark_after_a_token_does_not_hide_it() -> None:
+    for token in FORBIDDEN_TOKENS:
+        for mark in ("\u0301", "\u0327"):
+            assert token in find_forbidden_tokens(f"x {token}{mark} y"), token
 
 
 def test_warning_is_the_only_exemption() -> None:
