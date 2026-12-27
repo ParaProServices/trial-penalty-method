@@ -11,6 +11,8 @@ Nothing in this module may be weakened without a new method version.
 
 from __future__ import annotations
 
+import unicodedata
+
 ESTIMAND = "descriptive"
 
 APPROVED_LABEL = "demographic-disparity association"
@@ -81,8 +83,17 @@ def find_forbidden_tokens(
     only then is the rest lower-cased for the token scan. The default exempts only
     the exact CAUSAL_USE_WARNING string; the same token anywhere else, including
     in a copy of the warning in another case, is still reported.
+
+    The scan reads the text as a person sees it: compatibility letter forms are
+    folded, invisible format characters are dropped, and any run of whitespace
+    counts as one space. Look-alike letters of another alphabet are not folded.
     """
     for phrase in exempt:
         text = text.replace(phrase, " ")
-    haystack = text.lower()
+    visible = "".join(
+        ch
+        for ch in unicodedata.normalize("NFKD", text)
+        if unicodedata.category(ch) != "Cf"
+    )
+    haystack = " ".join(visible.split()).lower()
     return sorted({token for token in FORBIDDEN_TOKENS if token in haystack})
