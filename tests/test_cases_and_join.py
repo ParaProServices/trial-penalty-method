@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 
 import pytest
 from helpers import Tables
@@ -81,18 +82,14 @@ def test_explicit_null_method_class_is_not_derived_from_the_raw_string() -> None
         **_charge("SYN-1", None),
         "disposition_method": "Jury Trial",
     }
-    built = build_cases(
-        [null_class, _charge("SYN-1", "plea")], [_line("SYN-1", 3.0)]
-    )
+    built = build_cases([null_class, _charge("SYN-1", "plea")], [_line("SYN-1", 3.0)])
     assert [c.method for c in built.cases] == ["plea"]
     assert built.coverage["charge_rows_without_method_class"] == 1
 
     absent_class = {
         k: v for k, v in null_class.items() if k != "disposition_method_class"
     }
-    built = build_cases(
-        [absent_class, _charge("SYN-1", "plea")], [_line("SYN-1", 3.0)]
-    )
+    built = build_cases([absent_class, _charge("SYN-1", "plea")], [_line("SYN-1", 3.0)])
     assert [c.method for c in built.cases] == ["trial"]
     assert built.coverage["charge_rows_without_method_class"] == 0
 
@@ -126,6 +123,49 @@ def test_an_integer_term_too_large_for_a_float_is_out_of_range() -> None:
 def test_case_without_sentence_lines_is_excluded_and_counted() -> None:
     built = build_cases([_charge("SYN-1", "trial")], [])
     assert built.cases == () and built.coverage["cases_excluded_no_sentence_lines"] == 1
+
+
+@pytest.mark.parametrize("field", ["is_life", "is_death", "is_lwop"])
+@pytest.mark.parametrize("value", ["N", "false", "0", "", 0, 1, None])
+def test_a_flag_that_is_not_true_or_false_stops_the_run(
+    field: str, value: object
+) -> None:
+    line = {**_line("SYN-1", 5.0), field: value}
+    with pytest.raises(ValueError, match=f"{field} must be true or false"):
+        build_cases([_charge("SYN-1", "plea")], [line])
+
+
+@pytest.mark.parametrize("field", ["is_life", "is_death", "is_lwop"])
+def test_an_absent_flag_stops_the_run(field: str) -> None:
+    line = _line("SYN-1", 5.0)
+    del line[field]
+    with pytest.raises(ValueError, match=f"{field} must be true or false"):
+        build_cases([_charge("SYN-1", "plea")], [line])
+
+
+@pytest.mark.parametrize("value", ["5", "", True, False, [5]])
+def test_a_term_that_is_not_a_number_or_null_stops_the_run(value: object) -> None:
+    line = {**_line("SYN-1", 5.0), "incarcerated_term_years": value}
+    with pytest.raises(ValueError, match="incarcerated_term_years must be a number"):
+        build_cases([_charge("SYN-1", "plea")], [line])
+
+
+def test_a_decimal_term_is_a_number() -> None:
+    line = {**_line("SYN-1", 5.0), "incarcerated_term_years": Decimal("2.5")}
+    built = build_cases([_charge("SYN-1", "plea")], [line])
+    assert built.units[0].finite_years == 2.5
+
+
+@pytest.mark.parametrize("field", ["county", "case_number"])
+@pytest.mark.parametrize("value", [None, 0, 12, False])
+@pytest.mark.parametrize("table", ["charge", "line"])
+def test_a_case_key_that_is_not_text_never_merges_records(
+    field: str, value: object, table: str
+) -> None:
+    charge, line = _charge("SYN-1", "plea"), _line("SYN-1", 5.0)
+    (charge if table == "charge" else line)[field] = value
+    with pytest.raises(ValueError, match=f"{field} must be text"):
+        build_cases([charge], [line])
 
 
 def test_unpadding() -> None:

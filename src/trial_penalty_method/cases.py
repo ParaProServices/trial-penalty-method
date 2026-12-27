@@ -26,6 +26,8 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
+from numbers import Real
 from typing import Any
 
 from .taxonomy import (
@@ -104,11 +106,45 @@ class CaseBuild:
     county_coverage: dict[str, dict[str, int]]
 
 
+def _text(row: Mapping[str, Any], field: str) -> str:
+    # str() would turn every null into the same word, so unrelated records would
+    # share one case.
+    value = row[field]
+    if not isinstance(value, str):
+        raise ValueError(f"{field} must be text; got {type(value).__name__}")
+    return value
+
+
 def _key(row: Mapping[str, Any]) -> CaseKey:
-    case_number = str(row["case_number"]).strip()
+    case_number = _text(row, "case_number").strip()
     if not case_number:
         raise ValueError("case_number must be non-empty")
-    return (normalize_county(str(row["county"])), case_number)
+    return (normalize_county(_text(row, "county")), case_number)
+
+
+def _flag(row: Mapping[str, Any], field: str) -> bool:
+    # bool("N") is True: a flag sent as text would count as a life or death sentence.
+    value = row.get(field)
+    if not isinstance(value, bool):
+        raise ValueError(f"{field} must be true or false; got {type(value).__name__}")
+    return value
+
+
+def _term(row: Mapping[str, Any]) -> float | None:
+    """The line's term if it lies strictly between 0 and 200 years, else None."""
+    value = row.get("incarcerated_term_years")
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (Real, Decimal)):
+        raise ValueError(
+            "incarcerated_term_years must be a number or null; "
+            f"got {type(value).__name__}"
+        )
+    try:
+        term = float(value)
+    except OverflowError:  # an integer too large for a float: out of range
+        return None
+    return term if TERM_MIN_EXCLUSIVE < term < TERM_MAX_EXCLUSIVE else None
 
 
 def _method_class_of(row: Mapping[str, Any]) -> str | None:
@@ -313,22 +349,10 @@ def build_cases(
         basis_counts[basis] += 1
         if idx is None:
             continue
-        life_death = (
-            bool(line.get("is_life"))
-            or bool(line.get("is_death"))
-            or bool(line.get("is_lwop"))
-        )
-        finite: float | None = None
-        term = line.get("incarcerated_term_years")
-        if term is not None:
-            try:
-                term = float(term)
-            except OverflowError:  # an integer too large for a float: out of range
-                term = None
-            if term is not None and TERM_MIN_EXCLUSIVE < term < TERM_MAX_EXCLUSIVE:
-                finite = term
+        # Every flag is read, so a bad one is never skipped behind a true one.
+        life_death = any([_flag(line, f) for f in ("is_life", "is_death", "is_lwop")])
         unit_key = (key[0], key[1], statute, labels[idx])
-        unit_terms[unit_key].append(finite)
+        unit_terms[unit_key].append(_term(line))
         unit_flags[unit_key].append(life_death)
         n_lines_in_analysis += 1
         cases_in_stratum.add(key)
